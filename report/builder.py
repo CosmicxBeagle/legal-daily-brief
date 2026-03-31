@@ -18,7 +18,7 @@ Other-events sections (everything else, same windows):
 from dataclasses import dataclass, field
 from datetime import date
 from collections import defaultdict
-from calendar.reader import CalendarEvent
+from outlook_calendar.reader import CalendarEvent
 
 
 @dataclass

@@ -2,370 +2,1096 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily Work Brief — {{ brief.report_date_str }}</title>
 <style>
-/* ── Page setup ─────────────────────────────────────── */
-@page {
-  size: letter;
-  margin: 0.55in 0.65in 0.55in 0.65in;
-  @bottom-center {
-    content: "{{ firm_name }} — Daily Work Brief — {{ brief.report_date_str }}  |  Confidential";
-    font-size: 6.5pt; color: #aaa;
-  }
+/* ── Variables ─────────────────────────────────────────────────── */
+:root{
+  --bg:       #0a1520;
+  --surface:  #0f1e2e;
+  --card:     #132030;
+  --card-hi:  #1a2d40;
+  --nav:      #162538;
+  --border:   #1e3048;
+  --amber:    #f5a623;
+  --amber-dk: #c47d0e;
+  --red:      #e05252;
+  --green:    #3db87a;
+  --yellow:   #f0c040;
+  --blue:     #6ab0f5;
+  --purple:   #c87df0;
+  --text:     #e8edf2;
+  --dim:      #8fa3b8;
+  --faint:    #4d6478;
+  --radius:   8px;
+  --shadow:   0 2px 14px rgba(0,0,0,.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);
+  font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  line-height:1.5;min-height:100vh}
+
+/* ── Page layout ───────────────────────────────────────────────── */
+.page{max-width:1200px;margin:0 auto;padding:20px 16px 80px}
+
+/* ── Header ────────────────────────────────────────────────────── */
+.hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;background:var(--surface);
+  border-bottom:2px solid var(--amber);
+  border-radius:var(--radius) var(--radius) 0 0;margin-bottom:2px}
+.hdr h1{font-size:1.35rem;font-weight:700;color:var(--amber)}
+.hdr-sub{font-size:.78rem;color:var(--dim);margin-top:1px}
+.hdr-right{display:flex;gap:8px;align-items:center}
+.btn{padding:6px 14px;border-radius:6px;border:none;cursor:pointer;
+  font-size:.78rem;font-weight:600;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn-amber{background:var(--amber);color:#000}
+.btn-ghost{background:var(--card-hi);color:var(--text)}
+.refresh-ts{font-size:.72rem;color:var(--faint)}
+
+/* ── Summary bar ───────────────────────────────────────────────── */
+.summary{background:var(--nav);padding:10px 20px;
+  border-left:3px solid var(--amber);margin-bottom:14px;
+  border-radius:0 0 var(--radius) var(--radius);
+  font-size:.83rem;color:var(--dim);line-height:1.6}
+.summary strong{color:var(--text)}
+.summary .btb-flag{color:var(--red);font-weight:700}
+
+/* ── Metric counters ───────────────────────────────────────────── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.mc{background:var(--card);border-radius:var(--radius);padding:12px 14px;
+  text-align:center;box-shadow:var(--shadow);border:1px solid var(--border)}
+.mc .num{font-size:2rem;font-weight:700;line-height:1}
+.mc .lbl{font-size:.68rem;color:var(--dim);margin-top:3px;
+  text-transform:uppercase;letter-spacing:.5px}
+.mc.c-red    .num{color:var(--red)}
+.mc.c-amber  .num{color:var(--amber)}
+.mc.c-yellow .num{color:var(--yellow)}
+.mc.c-blue   .num{color:var(--blue)}
+
+/* ── Heat timeline ─────────────────────────────────────────────── */
+.timeline-wrap{background:var(--card);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.section-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--dim);margin-bottom:8px}
+.t-strip{display:flex;gap:3px;overflow-x:auto;padding-bottom:3px}
+.t-strip::-webkit-scrollbar{height:3px}
+.t-strip::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.t-cell{flex:0 0 30px;height:46px;border-radius:4px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;transition:transform .1s;border:1px solid transparent;
+  background:var(--nav)}
+.t-cell:hover{transform:scaleY(1.1);border-color:var(--amber)}
+.t-cell.t-today{border:2px solid var(--amber)}
+.t-cell .t-dt{font-size:.58rem;color:var(--dim)}
+.t-cell .t-cnt{font-size:.65rem;font-weight:700}
+
+/* ── Week cards ────────────────────────────────────────────────── */
+.week-wrap{background:var(--card);border-radius:var(--radius);
+  padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.focus-hl{font-size:.85rem;color:var(--dim);margin-bottom:10px}
+.focus-hl strong{color:var(--green)}
+.week-sub{font-size:.63rem;color:var(--faint);text-transform:uppercase;
+  letter-spacing:.4px;margin-bottom:4px}
+.week-row{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px}
+.dc{background:var(--card-hi);border-radius:6px;padding:8px;
+  border-top:3px solid var(--border);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.dc:hover{box-shadow:0 0 0 2px var(--amber)}
+.dc.light    {border-color:var(--green)}
+.dc.moderate {border-color:var(--yellow)}
+.dc.heavy    {border-color:var(--red)}
+.dc.empty    {opacity:.4;cursor:default}
+.dc.highlighted{box-shadow:0 0 0 2px var(--amber),0 0 12px rgba(245,166,35,.3)}
+.dc-day{font-size:.62rem;color:var(--dim);text-transform:uppercase}
+.dc-date{font-size:.72rem;font-weight:700;margin:1px 0}
+.dc-hrs{font-size:.78rem;color:var(--amber);font-weight:600}
+.dc-focus{font-size:.62rem;color:var(--green);margin-top:2px}
+.dc-focus.none{color:var(--faint)}
+
+/* ── Tag filter pills ──────────────────────────────────────────── */
+.tag-filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;
+  align-items:center}
+.tag-filters .tf-label{font-size:.68rem;color:var(--dim);
+  text-transform:uppercase;letter-spacing:.5px}
+.tp{padding:4px 10px;border-radius:20px;border:1px solid var(--border);
+  font-size:.7rem;cursor:pointer;transition:all .13s;
+  background:var(--card);color:var(--dim)}
+.tp:hover{border-color:var(--amber);color:var(--text)}
+.tp.active{background:var(--amber);color:#000;
+  border-color:var(--amber);font-weight:700}
+
+/* ── Todo section ──────────────────────────────────────────────── */
+.todo-section{margin-bottom:18px}
+.todo-connect{padding:14px 18px;background:var(--card);
+  border-radius:var(--radius);border:1px dashed var(--border);
+  color:var(--dim);font-size:.82rem}
+.todo-connect a{color:var(--amber)}
+.task-row{display:flex;align-items:flex-start;gap:10px;
+  padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.04);
+  transition:background .12s}
+.task-row:hover{background:var(--card-hi)}
+.task-row input[type=checkbox]{
+  width:16px;height:16px;flex-shrink:0;margin-top:2px;cursor:pointer;
+  accent-color:var(--green)}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:.84rem;font-weight:500}
+.task-meta{font-size:.7rem;color:var(--dim);margin-top:2px}
+.task-row.completing .task-title{text-decoration:line-through;opacity:.5}
+.imp-high{color:var(--red);font-weight:700}
+.imp-normal{color:var(--dim)}
+
+/* ── Section chrome ────────────────────────────────────────────── */
+.section{margin-bottom:16px}
+.sh{display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-radius:var(--radius) var(--radius) 0 0;cursor:pointer;user-select:none}
+.sh .sh-icon{font-size:.95rem}
+.sh h2{font-size:.76rem;text-transform:uppercase;letter-spacing:.5px;
+  font-weight:700;flex:1}
+.sh .sh-count{font-size:.7rem;background:rgba(255,255,255,.1);
+  padding:2px 8px;border-radius:10px}
+.sh .sh-chev{color:var(--faint);font-size:.76rem;transition:transform .2s}
+.sh.collapsed .sh-chev{transform:rotate(-90deg)}
+.sb{background:var(--card);border-radius:0 0 var(--radius) var(--radius);overflow:hidden}
+.sh.s-overdue {background:#2a0a0a;border-left:4px solid var(--red)}
+.sh.s-today   {background:#1a1200;border-left:4px solid var(--amber)}
+.sh.s-soon    {background:#17180a;border-left:4px solid var(--yellow)}
+.sh.s-dd30    {background:#1a1000;border-left:4px solid var(--amber-dk)}
+.sh.s-other   {background:#0d1825;border-left:4px solid var(--blue)}
+.sh.s-week    {background:var(--nav);border-left:4px solid var(--border)}
+
+/* ── Event table ───────────────────────────────────────────────── */
+.et{width:100%;border-collapse:collapse}
+.et th{text-align:left;padding:7px 12px;font-size:.63rem;
+  text-transform:uppercase;letter-spacing:.5px;color:var(--faint);
+  border-bottom:1px solid var(--border)}
+.er{border-bottom:1px solid rgba(255,255,255,.04);transition:background .1s;
+  cursor:pointer}
+.er:hover{background:var(--card-hi)}
+.er td{padding:7px 12px;vertical-align:middle}
+.er.cancelled{opacity:.4}
+.er.cancelled .es{text-decoration:line-through}
+.er.btb-top td:first-child{border-top:2px solid var(--red)}
+.et-time{font-size:.76rem;color:var(--dim);white-space:nowrap;min-width:68px}
+.es{font-size:.84rem;font-weight:500}
+.es .e-client{color:var(--amber);font-weight:700}
+.e-chips{margin-top:2px}
+.e-org{font-size:.68rem;color:var(--faint);margin-top:1px}
+.et-loc{font-size:.7rem;color:var(--faint);max-width:180px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.et-days{white-space:nowrap}
+.db{display:inline-block;padding:2px 8px;border-radius:10px;
+  font-size:.68rem;font-weight:700}
+.db-over  {background:var(--red);   color:#fff}
+.db-today {background:var(--amber); color:#000}
+.db-soon  {background:var(--yellow);color:#000}
+.db-future{background:var(--nav);   color:var(--text)}
+
+/* ── Tag chips ─────────────────────────────────────────────────── */
+.chip{display:inline-block;padding:1px 6px;border-radius:4px;font-size:.6rem;
+  font-weight:700;margin:1px 2px;vertical-align:middle;text-transform:uppercase}
+.chip-dd    {background:var(--amber);color:#000}
+.chip-11    {background:#1e3a5f;color:#6ab0f5}
+.chip-ext   {background:#2d1f00;color:#f5a623}
+.chip-rec   {background:#1a2a1a;color:#3db87a}
+.chip-cancel{background:#2a1010;color:#e05252}
+.chip-allday{background:#1e2a1e;color:#7dcf7d}
+.chip-sync  {background:#1a1e2a;color:#8fa3f0}
+.chip-review{background:#251a2d;color:#c87df0}
+
+/* ── BTB inline warning ────────────────────────────────────────── */
+.btb-row td{padding:3px 12px}
+.btb-badge{font-size:.68rem;color:var(--red);font-weight:600;
+  background:rgba(224,82,82,.12);padding:2px 8px;border-radius:4px;
+  border-left:2px solid var(--red)}
+
+/* ── Prep badge ────────────────────────────────────────────────── */
+.prep-dot{display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--yellow);margin-right:4px;vertical-align:middle}
+
+/* ── Day group headers (inside roadmap) ────────────────────────── */
+.dgh{padding:5px 12px;font-size:.7rem;font-weight:600;color:var(--dim);
+  background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);
+  border-top:1px solid var(--border)}
+.dgh span{color:var(--text)}
+
+/* ── Week roadmap headers ──────────────────────────────────────── */
+.wrh{display:flex;align-items:center;justify-content:space-between;
+  padding:7px 14px;background:var(--nav);border-bottom:1px solid var(--border);
+  cursor:pointer;user-select:none}
+.wrh .wr-lbl{font-size:.76rem;font-weight:700}
+.wrh .wr-meta{font-size:.68rem;color:var(--dim)}
+.wrh .wr-chev{color:var(--faint);transition:transform .2s}
+.wrh.collapsed .wr-chev{transform:rotate(-90deg)}
+
+/* ── Empty / no-match states ───────────────────────────────────── */
+.empty{padding:14px 18px;color:var(--faint);font-size:.8rem;font-style:italic}
+
+/* ── Event Drawer ──────────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);
+  z-index:200;display:none;cursor:pointer}
+.drawer{position:fixed;top:0;right:-440px;width:420px;height:100vh;
+  background:var(--nav);z-index:201;transition:right .24s ease;
+  overflow-y:auto;border-left:1px solid var(--border);
+  display:flex;flex-direction:column}
+.drawer-open .overlay{display:block}
+.drawer-open .drawer{right:0}
+.drw-hdr{padding:16px 18px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.drw-title{font-size:1rem;font-weight:700;line-height:1.3;flex:1}
+.drw-close{background:none;border:none;color:var(--dim);font-size:1.2rem;
+  cursor:pointer;padding:2px 6px;border-radius:4px}
+.drw-close:hover{background:var(--border);color:var(--text)}
+.drw-body{padding:14px 18px;flex:1}
+.drw-row{margin-bottom:12px}
+.drw-lbl{font-size:.65rem;text-transform:uppercase;letter-spacing:.5px;
+  color:var(--faint);margin-bottom:3px}
+.drw-val{font-size:.84rem;color:var(--text)}
+.drw-val a{color:var(--amber);text-decoration:none}
+.drw-val a:hover{text-decoration:underline}
+.att-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.att-pill{background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:2px 8px;font-size:.68rem;color:var(--dim)}
+.prep-toggle{display:flex;align-items:center;gap:8px;margin-top:4px}
+.prep-toggle input[type=checkbox]{
+  width:16px;height:16px;cursor:pointer;accent-color:var(--yellow)}
+.prep-toggle label{font-size:.82rem;cursor:pointer;color:var(--text)}
+
+/* ── Day flash animation ───────────────────────────────────────── */
+@keyframes dayFlash{
+  0%{background:rgba(245,166,35,.25)}
+  100%{background:transparent}
+}
+.dgh.flash{animation:dayFlash 1.5s ease-out forwards}
+
+/* ── Print ─────────────────────────────────────────────────────── */
+@media print{
+  body{background:#fff;color:#000;font-size:10.5px}
+  .no-print,.overlay,.drawer,.tag-filters,.timeline-wrap,
+  .week-wrap,.btn,.refresh-ts,.hdr-right{display:none!important}
+  .page{padding:0;max-width:100%}
+  .hdr{background:#fff;border-bottom:2px solid #000;border-radius:0}
+  .hdr h1{color:#000}
+  .hdr-sub{color:#555}
+  .summary{background:#f5f5f5;border-color:#999;border-radius:0;color:#333}
+  .mc{background:#f9f9f9;border:1px solid #ccc}
+  .mc .num,.mc .lbl{color:#000!important}
+  .sh{background:#f0f0f0!important;border-left-color:#999!important}
+  .sh h2,.er td{color:#000}
+  .et-time,.et-loc,.e-org{color:#555}
+  .er.cancelled{display:none}
+  .chip,.db{border:1px solid #ccc;background:transparent;color:#333}
+  .btb-row{display:none}
+  .sh.s-overdue{background:#ffe0e0!important}
+  .sh.s-today  {background:#fff8e0!important}
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 9pt;
-  color: #1c1c1c;
-  line-height: 1.38;
-}
-
-/* ── Header ────────────────────────────────────────── */
-.hdr {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  border-bottom: 2.5pt solid #1a3a5c;
-  padding-bottom: 7pt;
-  margin-bottom: 11pt;
-}
-.hdr-left h1 {
-  font-size: 17pt;
-  font-weight: 800;
-  color: #1a3a5c;
-  letter-spacing: -0.3pt;
-}
-.hdr-left .sub {
-  font-size: 9pt;
-  color: #555;
-  margin-top: 1pt;
-}
-.hdr-right {
-  text-align: right;
-  font-size: 8pt;
-  color: #555;
-  line-height: 1.6;
-}
-.hdr-right .date {
-  font-size: 11.5pt;
-  font-weight: 700;
-  color: #1a3a5c;
-}
-
-/* ── Summary chips ─────────────────────────────────── */
-.chips {
-  display: flex;
-  gap: 7pt;
-  margin-bottom: 12pt;
-}
-.chip {
-  flex: 1;
-  border: 1pt solid #ddd;
-  border-radius: 4pt;
-  padding: 5pt 8pt;
-  text-align: center;
-}
-.chip .n { font-size: 18pt; font-weight: 800; line-height: 1; }
-.chip .l { font-size: 6.5pt; text-transform: uppercase; letter-spacing: 0.4pt; color: #777; margin-top: 1pt; }
-.n-red    { color: #b91c1c; }
-.n-orange { color: #c2610a; }
-.n-blue   { color: #1a3a5c; }
-.n-slate  { color: #475569; }
-.chip-red { border-color: #fca5a5; background: #fff5f5; }
-
-/* ── Section headers ───────────────────────────────── */
-.sec-hdr {
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6pt;
-  padding: 3pt 7pt;
-  margin-bottom: 4pt;
-  border-radius: 2pt;
-  color: #fff;
-}
-.hdr-red    { background: #b91c1c; }
-.hdr-orange { background: #c2610a; }
-.hdr-blue   { background: #1a3a5c; }
-.hdr-teal   { background: #0f766e; }
-.hdr-slate  { background: #475569; }
-.hdr-indigo { background: #3730a3; }
-.hdr-stone  { background: #78716c; }
-
-.section { margin-bottom: 12pt; page-break-inside: avoid; }
-
-/* ── Event rows ────────────────────────────────────── */
-table { width: 100%; border-collapse: collapse; }
-
-thead th {
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.3pt;
-  color: #666;
-  background: #f1f5f9;
-  padding: 3pt 5pt;
-  text-align: left;
-  border-bottom: 1pt solid #cbd5e1;
-}
-tbody tr { border-bottom: 0.5pt solid #e2e8f0; }
-tbody tr:last-child { border-bottom: none; }
-tbody tr:nth-child(even) { background: #f8fafc; }
-tbody td { padding: 3.5pt 5pt; vertical-align: top; }
-
-/* Deadline table columns */
-.c-client  { width: 26%; font-weight: 600; }
-.c-task    { width: 51%; }
-.c-date    { width: 13%; text-align: center; font-size: 8.5pt; }
-.c-days    { width: 10%; text-align: center; }
-
-/* Other-events table columns */
-.c-time    { width: 11%; font-size: 8pt; color: #555; }
-.c-what    { width: 55%; }
-.c-where   { width: 24%; font-size: 8pt; color: #666; }
-.c-ddays   { width: 10%; text-align: center; }
-
-/* Badges */
-.badge {
-  display: inline-block;
-  border-radius: 10pt;
-  padding: 1pt 6pt;
-  font-size: 7pt;
-  font-weight: 700;
-  min-width: 28pt;
-  text-align: center;
-}
-.b-today   { background: #b91c1c; color: #fff; }
-.b-soon    { background: #c2610a; color: #fff; }
-.b-30      { background: #e2e8f0; color: #334155; border: 0.5pt solid #cbd5e1; }
-.b-overdue { background: #7f1d1d; color: #fff; }
-.b-other   { background: #e2e8f0; color: #475569; border: 0.5pt solid #cbd5e1; }
-
-.overdue-row td { color: #b91c1c !important; background: #fef2f2 !important; }
-.bold { font-weight: 700; }
-.dimmed { color: #94a3b8; }
-
-/* Day-group sub-header inside 30-day table */
-.day-row td {
-  font-weight: 700;
-  font-size: 8pt;
-  color: #1a3a5c;
-  background: #eff6ff !important;
-  border-top: 1pt solid #bfdbfe;
-  padding: 2.5pt 5pt;
-}
-
-.none-msg {
-  color: #16a34a;
-  font-style: italic;
-  font-size: 8.5pt;
-  padding: 3pt 0 1pt;
-}
-
-/* ── Divider between deadline / other sections ──── */
-.divider {
-  border: none;
-  border-top: 1.5pt dashed #cbd5e1;
-  margin: 13pt 0 11pt;
+/* ── Responsive ────────────────────────────────────────────────── */
+@media(max-width:700px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .week-row{grid-template-columns:repeat(4,1fr)}
+  .et-loc,.e-org{display:none}
+  .drawer{width:100%;right:-100%}
 }
 </style>
 </head>
 <body>
 
-<!-- ══ HEADER ════════════════════════════════════════════════ -->
-<div class="hdr">
-  <div class="hdr-left">
-    <h1>Daily Work Brief</h1>
-    <div class="sub">{{ firm_name }}{% if your_name %} &nbsp;·&nbsp; {{ your_name }}{% endif %}</div>
+<!-- Drawer -->
+<div class="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drw-hdr">
+    <div class="drw-title" id="drw-title"></div>
+    <button class="drw-close" onclick="closeDrawer()">✕</button>
   </div>
-  <div class="hdr-right">
-    <div class="date">{{ brief.report_date_str }}</div>
-    <div>Generated {{ generated_at }}</div>
+  <div class="drw-body" id="drw-body"></div>
+</div>
+
+<!-- ── Data injection ──────────────────────────────────────────── -->
+<script>
+const BRIEF_DATA  = {{ brief_json | safe }};
+const TODO_DATA   = {{ todo_json  | safe }};
+const GRAPH_TOKEN = "{{ graph_token | safe }}";
+const META = {
+  reportDate:    "{{ brief.report_date.isoformat() }}",
+  reportDateStr: "{{ brief.report_date_str }}",
+  firmName:      "{{ firm_name }}",
+  yourName:      "{{ your_name }}",
+  generatedAt:   "{{ generated_at }}",
+  lookaheadDays: {{ lookahead_days }},
+};
+</script>
+
+<!-- ── Page ───────────────────────────────────────────────────── -->
+<div class="page">
+
+  <div class="hdr">
+    <div>
+      <h1>Daily Work Brief{% if firm_name %} — {{ firm_name }}{% endif %}</h1>
+      <div class="hdr-sub">{{ brief.report_date_str }}</div>
+    </div>
+    <div class="hdr-right no-print">
+      <span class="refresh-ts" id="refresh-ts">Generated {{ generated_at }}</span>
+      <button class="btn btn-ghost" onclick="window.location.reload()">↻ Refresh</button>
+      <button class="btn btn-amber" onclick="window.print()">⎙ Print</button>
+    </div>
   </div>
-</div>
 
-<!-- ══ SUMMARY CHIPS ═════════════════════════════════════════ -->
-<div class="chips">
-  {% if brief.overdue %}
-  <div class="chip chip-red">
-    <div class="n n-red">{{ brief.overdue | length }}</div>
-    <div class="l">Overdue</div>
+  <div class="summary" id="summary">Loading…</div>
+
+  <div class="metrics">
+    <div class="mc c-red">
+      <div class="num" id="cnt-overdue">0</div>
+      <div class="lbl">Overdue</div>
+    </div>
+    <div class="mc c-amber">
+      <div class="num" id="cnt-today">0</div>
+      <div class="lbl">Due Today</div>
+    </div>
+    <div class="mc c-yellow">
+      <div class="num" id="cnt-soon">0</div>
+      <div class="lbl">Due in 1–4 Days</div>
+    </div>
+    <div class="mc c-blue">
+      <div class="num" id="cnt-other">0</div>
+      <div class="lbl">Other (Today + Soon)</div>
+    </div>
   </div>
-  {% endif %}
-  <div class="chip">
-    <div class="n n-red">{{ brief.due_today | length }}</div>
-    <div class="l">Due Today</div>
+
+  <div class="timeline-wrap no-print">
+    <div class="section-label">30-Day Load — click any day to jump</div>
+    <div class="t-strip" id="t-strip"></div>
   </div>
-  <div class="chip">
-    <div class="n n-orange">{{ brief.due_soon | length }}</div>
-    <div class="l">Due in 1–4 Days</div>
+
+  <div class="week-wrap no-print">
+    <div class="section-label">Week at a Glance</div>
+    <div class="focus-hl" id="focus-hl"></div>
+    <div class="week-sub" id="wlbl-1"></div>
+    <div class="week-row" id="wrow-1"></div>
+    <div class="week-sub" id="wlbl-2" style="margin-top:8px"></div>
+    <div class="week-row" id="wrow-2"></div>
   </div>
-  <div class="chip">
-    <div class="n n-blue">{{ brief.due_30 | sum(attribute='events') | list | length if brief.due_30 else 0 }}</div>
-    <div class="l">Due in 5–30 Days</div>
+
+  <div class="tag-filters no-print" id="tag-filters">
+    <span class="tf-label">Filter:</span>
   </div>
-  <div class="chip">
-    <div class="n n-slate">{{ brief.other_today | length + brief.other_soon | length }}</div>
-    <div class="l">Other (Today + Soon)</div>
-  </div>
+
+  <div id="todo-section"></div>
+  <div id="sections"></div>
+
 </div>
 
+{% raw %}
+<script>
+// ── Constants ──────────────────────────────────────────────────
+const TODAY      = META.reportDate;          // "2026-03-31"
+const WS         = 8 * 60;                   // work start: 8am in minutes
+const WE         = 18 * 60;                  // work end:   6pm in minutes
+const MIN_FOCUS  = 45;                       // minimum usable focus block
 
-{# ══ MACRO: deadline row ══════════════════════════════════════ #}
-{% macro dl_row(ev, badge_class, badge_text, row_class='') %}
-<tr class="{{ row_class }}">
-  <td class="c-client">{{ ev.client_name if ev.client_name else '—' }}</td>
-  <td class="c-task">{{ ev.task_label }}</td>
-  <td class="c-date">{{ ev.start.strftime('%b %d') }}</td>
-  <td class="c-days"><span class="badge {{ badge_class }}">{{ badge_text }}</span></td>
-</tr>
-{% endmacro %}
+let enriched  = [];    // enriched CalendarEvent objects
+let activeTag = "ALL"; // current tag filter
 
-{# ══ MACRO: other-event row ═══════════════════════════════════ #}
-{% macro ot_row(ev, badge_class, badge_text) %}
-<tr>
-  <td class="c-time">
-    {% if not ev.is_all_day and ev.start_dt %}
-      {{ ev.start_dt.strftime('%-I:%M %p') }}
-    {% else %}
-      All day
-    {% endif %}
-  </td>
-  <td class="c-what">{{ ev.subject }}</td>
-  <td class="c-where dimmed">{{ ev.location[:35] if ev.location else '' }}</td>
-  <td class="c-ddays"><span class="badge {{ badge_class }}">{{ badge_text }}</span></td>
-</tr>
-{% endmacro %}
+// ── Utilities ──────────────────────────────────────────────────
+const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s||"")
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 
-{# ══ DEADLINE TABLE HEADER ════════════════════════════════════ #}
-{% macro dl_thead() %}
-<thead><tr>
-  <th class="c-client">Client</th>
-  <th class="c-task">Task / Deadline</th>
-  <th class="c-date">Due</th>
-  <th class="c-days">Days</th>
-</tr></thead>
-{% endmacro %}
+function addDays(dStr, n) {
+  const d = new Date(dStr + "T12:00:00");
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function dateLabel(dStr, opts = {}) {
+  return new Date(dStr + "T12:00:00").toLocaleDateString("en-US", opts);
+}
+function shortDate(dStr)  { return dateLabel(dStr, { month:"numeric", day:"numeric" }); }
+function dayAbbr(dStr)    { return dateLabel(dStr, { weekday:"short" }); }
+function fullDateStr(dStr){ return dateLabel(dStr, { weekday:"long", month:"long", day:"numeric" }); }
+function toMins(isoStr)   {
+  const d = new Date(isoStr);
+  return d.getHours() * 60 + d.getMinutes();
+}
+function fmtMins(m) {
+  const h = Math.floor(m/60), r = m % 60;
+  return h && r ? `${h}h ${r}m` : h ? `${h}h` : `${r}m`;
+}
+function fmtTimeMins(m) {
+  const h = Math.floor(m/60), r = m % 60;
+  const p = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return r ? `${h12}:${pad(r)}${p}` : `${h12}${p}`;
+}
+function fmtTime(isoStr) {
+  if (!isoStr) return "All day";
+  const d = new Date(isoStr);
+  const h = d.getHours(), m = d.getMinutes();
+  const p = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return m ? `${h12}:${pad(m)} ${p}` : `${h12} ${p}`;
+}
+function weekMonday(dStr) {
+  const d = new Date(dStr + "T12:00:00"), dow = d.getDay();
+  const mon = new Date(d);
+  mon.setDate(d.getDate() - (dow === 0 ? 6 : dow - 1));
+  return mon.toISOString().slice(0, 10);
+}
+function prepKey(ev) {
+  return "prep_" + ev.subject + "_" + (ev.start_dt||ev.start||"").slice(0,10);
+}
 
-{# ══ OTHER TABLE HEADER ═══════════════════════════════════════ #}
-{% macro ot_thead() %}
-<thead><tr>
-  <th class="c-time">Time</th>
-  <th class="c-what">Event</th>
-  <th class="c-where">Location</th>
-  <th class="c-ddays">Days</th>
-</tr></thead>
-{% endmacro %}
+// ── Tag detection ──────────────────────────────────────────────
+function computeTags(ev) {
+  const t = [], s = ev.subject.toLowerCase();
+  if (ev.is_deadline)  t.push("DEADLINE");
+  if (ev.is_all_day)   t.push("ALL-DAY");
+  if (ev.is_cancelled) t.push("CANCELLED");
+  if (ev.is_recurring) t.push("RECURRING");
+  if (/\b1[\s:\-]on[\s:\-]1\b|one[\s-]on[\s-]one/.test(s)) t.push("1:1");
+  if (ev.subject.includes("[EXTERNAL]") || /\bexternal\b/.test(s)) t.push("EXTERNAL");
+  if (/\bsync\b|standup|stand-up|check.?in/.test(s)) t.push("SYNC");
+  if (/\breview\b|retro|debrief/.test(s)) t.push("REVIEW");
+  return t;
+}
 
+// ── Back-to-back detection ─────────────────────────────────────
+function markBtb(events) {
+  const byDate = {};
+  events.forEach(ev => {
+    if (!ev.is_all_day && ev.start_dt && ev.end_dt) {
+      const d = ev.start_dt.slice(0, 10);
+      (byDate[d] = byDate[d]||[]).push(ev);
+    }
+  });
+  const btbSet = new Set();
+  Object.values(byDate).forEach(dayEvs => {
+    const sorted = [...dayEvs].sort((a,b) => new Date(a.start_dt)-new Date(b.start_dt));
+    for (let i = 0; i < sorted.length-1; i++) {
+      const gap = (new Date(sorted[i+1].start_dt) - new Date(sorted[i].end_dt)) / 60000;
+      if (gap >= 0 && gap < 15) {
+        btbSet.add(sorted[i].subject + "||" + sorted[i].start_dt);
+        btbSet.add(sorted[i+1].subject + "||" + sorted[i+1].start_dt);
+      }
+    }
+  });
+  return events.map(ev => ({
+    ...ev, isBtb: btbSet.has(ev.subject + "||" + ev.start_dt)
+  }));
+}
 
-<!-- ══ OVERDUE ═══════════════════════════════════════════════ -->
-{% if brief.overdue %}
-<div class="section">
-  <div class="sec-hdr hdr-red">⚠ Overdue — Action Required</div>
-  <table>{{ dl_thead() }}<tbody>
-  {% for ev in brief.overdue %}
-    {{ dl_row(ev, 'b-overdue', ev.days_until | abs ~ 'd ago', 'overdue-row') }}
-  {% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+// ── Focus block calculation (FIXED) ───────────────────────────
+// Rules: Mon-Fri only, 8am-6pm window, merge overlapping meetings,
+//        only count contiguous gaps of 45+ minutes
+function calcFocusBlocks(dayEvents, dateStr) {
+  const dow = new Date(dateStr + "T12:00:00").getDay();
+  if (dow === 0 || dow === 6) return [];   // weekends: no focus time
 
+  const busy = dayEvents
+    .filter(ev => !ev.is_all_day && !ev.is_cancelled && ev.start_dt && ev.end_dt)
+    .map(ev => ({
+      s: Math.max(toMins(ev.start_dt), WS),
+      e: Math.min(toMins(ev.end_dt),   WE),
+    }))
+    .filter(b => b.e > b.s)               // must overlap work hours
+    .sort((a,b) => a.s - b.s);
 
-<!-- ══ DEADLINES — TODAY ════════════════════════════════════ -->
-<div class="section">
-  <div class="sec-hdr {% if brief.due_today %}hdr-red{% else %}hdr-blue{% endif %}">
-    📋 Deadlines — Due Today
-  </div>
-  {% if brief.due_today %}
-  <table>{{ dl_thead() }}<tbody>
-  {% for ev in brief.due_today %}
-    {{ dl_row(ev, 'b-today', 'TODAY', 'bold') }}
-  {% endfor %}
-  </tbody></table>
-  {% else %}
-  <p class="none-msg">✓ No deadlines due today.</p>
-  {% endif %}
-</div>
+  // Merge overlapping/touching busy blocks
+  const merged = [];
+  for (const b of busy) {
+    if (!merged.length || b.s > merged[merged.length-1].e) {
+      merged.push({ s: b.s, e: b.e });
+    } else {
+      merged[merged.length-1].e = Math.max(merged[merged.length-1].e, b.e);
+    }
+  }
 
+  // Free gaps of MIN_FOCUS+ minutes
+  const blocks = [];
+  let cur = WS;
+  for (const m of merged) {
+    const gap = m.s - cur;
+    if (gap >= MIN_FOCUS) blocks.push({ s: cur, e: m.s, mins: gap });
+    cur = Math.max(cur, m.e);
+  }
+  const tail = WE - cur;
+  if (tail >= MIN_FOCUS) blocks.push({ s: cur, e: WE, mins: tail });
+  return blocks;
+}
 
-<!-- ══ DEADLINES — NEXT 4 DAYS ══════════════════════════════ -->
-{% if brief.due_soon %}
-<div class="section">
-  <div class="sec-hdr hdr-orange">⏰ Deadlines — Due in 1–4 Days</div>
-  <table>{{ dl_thead() }}<tbody>
-  {% for ev in brief.due_soon %}
-    {{ dl_row(ev, 'b-soon', ev.days_until ~ 'd') }}
-  {% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+// ── Day stats ──────────────────────────────────────────────────
+function dayStats(dateStr) {
+  const evs    = enriched.filter(ev => (ev.start_dt||ev.start||"").slice(0,10) === dateStr);
+  const timed  = evs.filter(ev => !ev.is_all_day && !ev.is_cancelled);
+  const dow    = new Date(dateStr+"T12:00:00").getDay();
+  const isWknd = dow === 0 || dow === 6;
 
+  // Total meeting time = sum of merged busy blocks within work hours
+  const busy = timed
+    .filter(ev => ev.start_dt && ev.end_dt)
+    .map(ev => ({ s: Math.max(toMins(ev.start_dt),WS), e: Math.min(toMins(ev.end_dt),WE) }))
+    .filter(b => b.e > b.s)
+    .sort((a,b) => a.s - b.s);
+  const merged = [];
+  for (const b of busy) {
+    if (!merged.length || b.s > merged[merged.length-1].e) merged.push({...b});
+    else merged[merged.length-1].e = Math.max(merged[merged.length-1].e, b.e);
+  }
+  const totalMins = merged.reduce((s,m) => s + (m.e-m.s), 0);
 
-<!-- ══ OTHER EVENTS — TODAY ═════════════════════════════════ -->
-{% if brief.other_today %}
-<div class="section">
-  <div class="sec-hdr hdr-slate">📅 Other — Today</div>
-  <table>{{ ot_thead() }}<tbody>
-  {% for ev in brief.other_today %}{{ ot_row(ev, 'b-today', 'Today') }}{% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+  const blocks     = calcFocusBlocks(timed, dateStr);
+  const firstBlock = blocks[0] || null;
 
+  return {
+    totalMins, totalHrs: (totalMins/60).toFixed(1),
+    evCount: evs.length, blocks, firstBlock, isWknd,
+    status: isWknd        ? "empty"
+          : totalMins===0 ? "empty"
+          : totalMins<180 ? "light"
+          : totalMins<300 ? "moderate"
+          : "heavy",
+  };
+}
 
-<!-- ══ OTHER EVENTS — NEXT 4 DAYS ═══════════════════════════ -->
-{% if brief.other_soon %}
-<div class="section">
-  <div class="sec-hdr hdr-stone">📅 Other — Next 4 Days</div>
-  <table>{{ ot_thead() }}<tbody>
-  {% for ev in brief.other_soon %}{{ ot_row(ev, 'b-soon', ev.days_until ~ 'd') }}{% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+// ── Chip + badge helpers ───────────────────────────────────────
+const CHIP_MAP = {
+  DEADLINE: ["chip-dd",    "DD"],
+  "1:1":    ["chip-11",    "1:1"],
+  EXTERNAL: ["chip-ext",   "EXT"],
+  RECURRING:["chip-rec",   "REC"],
+  CANCELLED:["chip-cancel","CNCL"],
+  "ALL-DAY":["chip-allday","ALL-DAY"],
+  SYNC:     ["chip-sync",  "SYNC"],
+  REVIEW:   ["chip-review","REVIEW"],
+};
+function chipHtml(tag) {
+  const [cls, lbl] = CHIP_MAP[tag] || ["", tag];
+  return `<span class="chip ${cls}">${lbl}</span>`;
+}
+function badgeHtml(d) {
+  if (d < 0)  return `<span class="db db-over">${Math.abs(d)}d overdue</span>`;
+  if (d === 0)return `<span class="db db-today">Today</span>`;
+  if (d <= 4) return `<span class="db db-soon">${d}d</span>`;
+  return       `<span class="db db-future">${d}d</span>`;
+}
 
+// ── Event row HTML ─────────────────────────────────────────────
+function evRow(ev) {
+  const timeTxt = ev.is_all_day ? "All day" : fmtTime(ev.start_dt);
+  const hasPrep = localStorage.getItem(prepKey(ev)) === "1";
+  const prepDot = hasPrep ? `<span class="prep-dot" title="Prep needed"></span>` : "";
+  const subj    = ev.is_deadline
+    ? `${prepDot}<span class="e-client">${esc(ev.client_name)}</span>${ev.client_name?" — ":""}<span>${esc(ev.task_label||ev.subject)}</span>`
+    : `${prepDot}${ev.tags.includes("EXTERNAL")?"🌐 ":""}${esc(ev.subject)}`;
 
-<!-- ══ DIVIDER ═══════════════════════════════════════════════ -->
-{% if brief.due_30 or brief.other_30 %}
-<hr class="divider">
-{% endif %}
+  return `<tr class="er ${ev.is_cancelled?"cancelled":""}" onclick='openDrawer(${JSON.stringify(ev).replace(/'/g,"&#39;")})'>
+    <td class="et-time">${timeTxt}</td>
+    <td>
+      <div class="es">${subj}</div>
+      <div class="e-chips">${ev.tags.map(chipHtml).join("")}</div>
+      ${ev.organizer ? `<div class="e-org">${esc(ev.organizer)}</div>` : ""}
+    </td>
+    <td class="et-loc">${esc(ev.location)}</td>
+    <td class="et-days">${badgeHtml(ev.days_until)}</td>
+  </tr>`;
+}
 
+// ── Render event list with inline BTB warnings ─────────────────
+function renderEvList(events) {
+  if (!events.length) return `<p class="empty">No events.</p>`;
+  const sorted = [...events].sort((a,b) => {
+    const ta = a.start_dt ? new Date(a.start_dt) : new Date(a.start+"T00:00");
+    const tb = b.start_dt ? new Date(b.start_dt) : new Date(b.start+"T00:00");
+    return ta - tb;
+  });
+  let rows = "";
+  for (let i = 0; i < sorted.length; i++) {
+    rows += evRow(sorted[i]);
+    if (i < sorted.length-1 && sorted[i].end_dt && sorted[i+1].start_dt) {
+      const gap = (new Date(sorted[i+1].start_dt) - new Date(sorted[i].end_dt)) / 60000;
+      if (gap >= 0 && gap < 15) {
+        rows += `<tr class="btb-row"><td colspan="4">
+          <span class="btb-badge">⚠️ Only ${Math.round(gap)}min gap before next meeting</span>
+        </td></tr>`;
+      }
+    }
+  }
+  return `<table class="et">
+    <thead><tr><th>Time</th><th>Event</th><th>Location</th><th></th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
 
-<!-- ══ DEADLINES — 5 to 30 DAYS ════════════════════════════ -->
-{% if brief.due_30 %}
-<div class="section">
-  <div class="sec-hdr hdr-blue">📌 Deadlines — Next 30 Days</div>
-  <table>{{ dl_thead() }}<tbody>
-  {% for group in brief.due_30 %}
-  <tr class="day-row"><td colspan="4">{{ group.date_str }}</td></tr>
-  {% for ev in group.events %}
-    {{ dl_row(ev, 'b-30', ev.days_until ~ 'd') }}
-  {% endfor %}
-  {% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+// ── Filter helper ──────────────────────────────────────────────
+function filtered(evs) {
+  return activeTag === "ALL" ? evs : evs.filter(ev => ev.tags.includes(activeTag));
+}
 
+// ── Collapsible section ────────────────────────────────────────
+function makeSection(hdrClass, icon, title, events, collapsed=false) {
+  const vis = filtered(events);
+  if (!vis.length) return "";
+  const col = collapsed ? "collapsed" : "";
+  return `<div class="section">
+    <div class="sh ${hdrClass} ${col}" onclick="toggleSection(this)">
+      <span class="sh-icon">${icon}</span>
+      <h2>${title}</h2>
+      <span class="sh-count">${vis.length}</span>
+      <span class="sh-chev">▼</span>
+    </div>
+    <div class="sb" ${collapsed?"style='display:none'":""}>
+      ${renderEvList(vis)}
+    </div>
+  </div>`;
+}
 
-<!-- ══ OTHER EVENTS — 5 to 30 DAYS ════════════════════════ -->
-{% if brief.other_30 %}
-<div class="section">
-  <div class="sec-hdr hdr-stone">📅 Other — Next 30 Days</div>
-  <table>{{ ot_thead() }}<tbody>
-  {% for group in brief.other_30 %}
-  <tr class="day-row"><td colspan="4">{{ group.date_str }}</td></tr>
-  {% for ev in group.events %}{{ ot_row(ev, 'b-other', ev.days_until ~ 'd') }}{% endfor %}
-  {% endfor %}
-  </tbody></table>
-</div>
-{% endif %}
+// ── 30-day roadmap (week-grouped, collapsible weeks) ───────────
+function makeRoadmap(hdrClass, icon, title, events) {
+  const vis = filtered(events);
+  if (!vis.length) return "";
 
+  // Group by week
+  const weeks = {};
+  vis.forEach(ev => {
+    const w = weekMonday((ev.start_dt||ev.start||"").slice(0,10));
+    (weeks[w] = weeks[w]||[]).push(ev);
+  });
 
-{% if not brief.has_anything %}
-<p style="text-align:center;color:#16a34a;font-size:13pt;padding:25pt 0;font-weight:700;">
-  ✓ Nothing on the calendar for the next {{ lookahead_days }} days.
-</p>
-{% endif %}
+  const currentWeek = weekMonday(TODAY);
+  let weeksHtml = "";
 
+  Object.keys(weeks).sort().forEach(wk => {
+    const wevs      = weeks[wk];
+    const totalMins = wevs.filter(e=>!e.is_all_day&&!e.is_cancelled)
+                         .reduce((s,e)=>s+(e.duration_minutes||0),0);
+    const focusCnt  = wevs.reduce((cnt,ev)=>{
+      const d = (ev.start_dt||ev.start||"").slice(0,10);
+      return cnt + (d===wk ? dayStats(d).blocks.length : 0);
+    }, 0);
+    const meta   = `${wevs.length} events · ${fmtMins(totalMins)} meetings`;
+    const label  = `Week of ${fullDateStr(wk).replace(/^\w+,\s/,"")}`;
+    const isCurr = wk === currentWeek;
+    const col    = isCurr ? "" : "collapsed";
+
+    // Group by day within week
+    const days = {};
+    wevs.forEach(ev => {
+      const d = (ev.start_dt||ev.start||"").slice(0,10);
+      (days[d] = days[d]||[]).push(ev);
+    });
+
+    let daysHtml = "";
+    Object.keys(days).sort().forEach(d => {
+      daysHtml += `<div class="dgh" id="day-${d}"><span>${fullDateStr(d)}</span></div>`;
+      const sorted = [...days[d]].sort((a,b)=>{
+        const ta=a.start_dt?new Date(a.start_dt):new Date(a.start+"T00:00");
+        const tb=b.start_dt?new Date(b.start_dt):new Date(b.start+"T00:00");
+        return ta-tb;
+      });
+      let rows = "";
+      for (let i=0;i<sorted.length;i++) {
+        rows += evRow(sorted[i]);
+        if (i<sorted.length-1 && sorted[i].end_dt && sorted[i+1].start_dt) {
+          const gap=(new Date(sorted[i+1].start_dt)-new Date(sorted[i].end_dt))/60000;
+          if (gap>=0&&gap<15) rows+=`<tr class="btb-row"><td colspan="4">
+            <span class="btb-badge">⚠️ ${Math.round(gap)}min gap</span></td></tr>`;
+        }
+      }
+      daysHtml += `<table class="et"><tbody>${rows}</tbody></table>`;
+    });
+
+    weeksHtml += `
+      <div class="wrh ${col}" onclick="toggleWeek(this)">
+        <span class="wr-lbl">${label}</span>
+        <span class="wr-meta">${meta}</span>
+        <span class="wr-chev">▼</span>
+      </div>
+      <div class="wb" ${col?"style='display:none'":""}>${daysHtml}</div>`;
+  });
+
+  return `<div class="section">
+    <div class="sh ${hdrClass}" onclick="toggleSection(this)">
+      <span class="sh-icon">${icon}</span>
+      <h2>${title}</h2>
+      <span class="sh-count">${vis.length}</span>
+      <span class="sh-chev">▼</span>
+    </div>
+    <div class="sb">${weeksHtml}</div>
+  </div>`;
+}
+
+// ── To-Do section ──────────────────────────────────────────────
+function renderTodos() {
+  const el = document.getElementById("todo-section");
+  if (!TODO_DATA.length) {
+    el.innerHTML = `<div class="todo-connect">
+      <strong>Microsoft To-Do not connected.</strong>
+      To show real task data, set <code>AZURE_CLIENT_ID</code> and
+      <code>AZURE_TENANT_ID</code> in your <code>.env</code> file.
+      <a href="https://portal.azure.com" target="_blank">Open Azure Portal →</a>
+    </div>`;
+    return;
+  }
+
+  const overdue = TODO_DATA.filter(t=>t.days_until<0);
+  const today   = TODO_DATA.filter(t=>t.days_until===0);
+  const soon    = TODO_DATA.filter(t=>t.days_until>0&&t.days_until<=4);
+  const later   = TODO_DATA.filter(t=>t.days_until>4);
+
+  function taskRows(tasks) {
+    return tasks.map(t=>`
+      <div class="task-row" data-task-id="${esc(t.id)}" data-list-id="${esc(t.list_id)}">
+        <input type="checkbox" onchange="markDone(this,'${esc(t.id)}','${esc(t.list_id)}')" title="Mark complete">
+        <div class="task-body">
+          <div class="task-title ${t.importance==="high"?"imp-high":""}">${esc(t.title)}</div>
+          <div class="task-meta">
+            ${t.list_name} · Due ${t.days_until<0?Math.abs(t.days_until)+"d overdue":t.days_until===0?"today":t.days_until+"d"}
+            ${t.importance==="high"?" · 🔴 High priority":""}
+          </div>
+        </div>
+      </div>`).join("");
+  }
+
+  function group(label, tasks, cls) {
+    if (!tasks.length) return "";
+    return `<div class="section">
+      <div class="sh ${cls}">
+        <span class="sh-icon">✅</span>
+        <h2>TO-DO — ${label}</h2>
+        <span class="sh-count">${tasks.length}</span>
+        <span class="sh-chev" style="display:none"></span>
+      </div>
+      <div class="sb">${taskRows(tasks)}</div>
+    </div>`;
+  }
+
+  el.innerHTML =
+    group("OVERDUE",     overdue, "s-overdue") +
+    group("DUE TODAY",   today,   "s-today")   +
+    group("DUE IN 1-4 DAYS", soon, "s-soon")   +
+    group("NEXT 30 DAYS", later,  "s-dd30");
+}
+
+// ── Render all calendar sections ───────────────────────────────
+function renderSections() {
+  const dd    = enriched.filter(e=>e.is_deadline);
+  const other = enriched.filter(e=>!e.is_deadline);
+  let html =
+    makeSection("s-overdue","🔴","OVERDUE DEADLINES",          dd.filter(e=>e.days_until<0)) +
+    makeSection("s-today",  "📌","DEADLINES — DUE TODAY",      dd.filter(e=>e.days_until===0)) +
+    makeSection("s-soon",   "⚡","DEADLINES — NEXT 4 DAYS",    dd.filter(e=>e.days_until>0&&e.days_until<=4)) +
+    makeRoadmap("s-dd30",   "📅","DEADLINES — NEXT 30 DAYS",   dd.filter(e=>e.days_until>4)) +
+    makeSection("s-other",  "📋","OTHER — TODAY",               other.filter(e=>e.days_until===0)) +
+    makeSection("s-other",  "📋","OTHER — NEXT 4 DAYS",        other.filter(e=>e.days_until>0&&e.days_until<=4)) +
+    makeRoadmap("s-other",  "🗓","OTHER — NEXT 30 DAYS",        other.filter(e=>e.days_until>4));
+  document.getElementById("sections").innerHTML =
+    html || `<p class="empty">No events found in the next ${META.lookaheadDays} days.</p>`;
+}
+
+// ── Update metric counters ─────────────────────────────────────
+function updateCounters() {
+  const dd    = enriched.filter(e=>e.is_deadline);
+  const other = enriched.filter(e=>!e.is_deadline);
+  const tdOver  = TODO_DATA.filter(t=>t.days_until<0).length;
+  const tdToday = TODO_DATA.filter(t=>t.days_until===0).length;
+  const tdSoon  = TODO_DATA.filter(t=>t.days_until>0&&t.days_until<=4).length;
+
+  document.getElementById("cnt-overdue").textContent =
+    dd.filter(e=>e.days_until<0).length + tdOver;
+  document.getElementById("cnt-today").textContent =
+    dd.filter(e=>e.days_until===0).length + tdToday;
+  document.getElementById("cnt-soon").textContent =
+    dd.filter(e=>e.days_until>0&&e.days_until<=4).length + tdSoon;
+  document.getElementById("cnt-other").textContent =
+    other.filter(e=>e.days_until===0||e.days_until<=4).length;
+}
+
+// ── Smart summary ──────────────────────────────────────────────
+function buildSummary() {
+  const parts = [];
+  const dd = enriched.filter(e=>e.is_deadline);
+  const overdue = dd.filter(e=>e.days_until<0).length + TODO_DATA.filter(t=>t.days_until<0).length;
+  const today   = dd.filter(e=>e.days_until===0).length + TODO_DATA.filter(t=>t.days_until===0).length;
+  const soon    = dd.filter(e=>e.days_until>0&&e.days_until<=4).length;
+
+  if (overdue) parts.push(`<strong style="color:var(--red)">${overdue} overdue</strong> — action needed now.`);
+  else if (today) parts.push(`<strong>${today} deadline${today>1?"s":""} due today.</strong>`);
+  else if (soon)  parts.push(`${soon} deadline${soon>1?"s":""} due in the next 4 days.`);
+  else            parts.push("No deadlines due in the next 4 days.");
+
+  // BTB count this week
+  let btbCount = 0;
+  for (let i=0;i<7;i++) {
+    const d = addDays(TODAY,i);
+    const dayEvs = enriched.filter(e=>(e.start_dt||e.start||"").slice(0,10)===d&&!e.is_all_day&&e.end_dt);
+    const sorted = [...dayEvs].sort((a,b)=>new Date(a.start_dt)-new Date(b.start_dt));
+    for (let j=0;j<sorted.length-1;j++) {
+      const gap=(new Date(sorted[j+1].start_dt)-new Date(sorted[j].end_dt))/60000;
+      if (gap>=0&&gap<15) btbCount++;
+    }
+  }
+  if (btbCount) parts.push(`<span class="btb-flag">⚠️ ${btbCount} back-to-back conflict${btbCount>1?"s":""} this week.</span>`);
+
+  // Busiest day
+  let maxM=0, busiestDay=null;
+  for (let i=0;i<7;i++) {
+    const d=addDays(TODAY,i), s=dayStats(d);
+    if (s.totalMins>maxM) { maxM=s.totalMins; busiestDay=d; }
+  }
+  if (busiestDay && maxM>120) {
+    const dow = new Date(busiestDay+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"});
+    parts.push(`Busiest day: <strong>${dow} (${fmtMins(maxM)} of meetings)</strong>.`);
+  }
+
+  // First focus block
+  for (let i=0;i<7;i++) {
+    const d=addDays(TODAY,i), s=dayStats(d);
+    if (s.firstBlock) {
+      const lbl = i===0?"Today":new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"});
+      parts.push(`First focus block: <strong>${lbl} ${fmtTimeMins(s.firstBlock.s)}–${fmtTimeMins(s.firstBlock.e)} (${fmtMins(s.firstBlock.mins)})</strong>.`);
+      break;
+    }
+  }
+
+  document.getElementById("summary").innerHTML = parts.join(" &nbsp;·&nbsp; ");
+}
+
+// ── Heat timeline ──────────────────────────────────────────────
+function buildTimeline() {
+  const strip  = document.getElementById("t-strip");
+  const counts = {};
+  enriched.forEach(ev => {
+    const d = (ev.start_dt||ev.start||"").slice(0,10);
+    counts[d] = (counts[d]||0) + 1;
+  });
+  const max = Math.max(...Object.values(counts), 1);
+
+  for (let i=0;i<META.lookaheadDays;i++) {
+    const d   = addDays(TODAY,i);
+    const cnt = counts[d]||0;
+    const pct = cnt/max;
+    const bg  = cnt>0 ? `rgba(245,${Math.round(166*(1-pct*.4))+20},35,${.2+pct*.8})` : "";
+    const col = cnt>0 ? `rgba(245,${Math.round(166*(1-pct*.5))},35,.9)` : "var(--faint)";
+    const isT = d===TODAY;
+
+    const cell = document.createElement("div");
+    cell.className = "t-cell" + (isT?" t-today":"");
+    cell.style.background = bg;
+    cell.title = `${fullDateStr(d)} — ${cnt} event${cnt!==1?"s":""}`;
+    cell.innerHTML = `<span class="t-dt">${shortDate(d)}</span><span class="t-cnt" style="color:${col}">${cnt||""}</span>`;
+    cell.onclick = ()=> scrollToDay(d);
+    strip.appendChild(cell);
+  }
+}
+
+// ── Week cards ─────────────────────────────────────────────────
+function buildWeekCards() {
+  const today  = new Date(TODAY+"T12:00:00");
+  const dow    = today.getDay();
+  const monOff = dow===0 ? -6 : 1-dow;
+  let totalFocus = 0;
+
+  for (let w=0;w<2;w++) {
+    const row  = document.getElementById(`wrow-${w+1}`);
+    const lbl  = document.getElementById(`wlbl-${w+1}`);
+    const wMon = addDays(TODAY, monOff + w*7);
+    const wSun = addDays(wMon, 6);
+    lbl.textContent = `${fullDateStr(wMon).replace(/^\w+,\s/,"")} → ${fullDateStr(wSun).replace(/^\w+,\s/,"")}`;
+
+    for (let d=0;d<7;d++) {
+      const dStr  = addDays(wMon,d);
+      const stats = dayStats(dStr);
+      const isT   = dStr===TODAY;
+      if (w===0) totalFocus += stats.blocks.reduce((s,b)=>s+b.mins,0);
+
+      const focusTxt = stats.firstBlock
+        ? `${fmtMins(stats.firstBlock.mins)} free`
+        : (stats.status==="empty" ? "No meetings" : "No block ≥45m");
+
+      const card = document.createElement("div");
+      card.className = `dc ${stats.status}`;
+      card.id        = `wcard-${dStr}`;
+      if (isT) card.style.outline = "2px solid var(--amber)";
+      card.innerHTML = `
+        <div class="dc-day">${dayAbbr(dStr)}</div>
+        <div class="dc-date">${shortDate(dStr)}${isT?" ·":""}</div>
+        <div class="dc-hrs">${stats.totalMins>0 ? stats.totalHrs+"h mtg" : "–"}</div>
+        <div class="dc-focus ${stats.firstBlock?"":"none"}">${focusTxt}</div>`;
+      card.onclick = () => scrollToDay(dStr, card);
+      row.appendChild(card);
+    }
+  }
+  document.getElementById("focus-hl").innerHTML =
+    `Focus time available this week: <strong>${fmtMins(totalFocus)}</strong>`;
+}
+
+// ── Tag filter pills ───────────────────────────────────────────
+function buildTagFilters() {
+  const all = new Set(["ALL"]);
+  enriched.forEach(ev => ev.tags.forEach(t => all.add(t)));
+  const container = document.getElementById("tag-filters");
+  all.forEach(tag => {
+    const p = document.createElement("span");
+    p.className    = "tp" + (tag==="ALL"?" active":"");
+    p.textContent  = tag==="ALL" ? "All" : tag;
+    p.dataset.tag  = tag;
+    p.onclick = () => {
+      activeTag = tag;
+      document.querySelectorAll(".tp").forEach(x=>x.classList.toggle("active",x.dataset.tag===tag));
+      renderSections();
+    };
+    container.appendChild(p);
+  });
+}
+
+// ── Toggle helpers ─────────────────────────────────────────────
+function toggleSection(hdr) {
+  const body = hdr.nextElementSibling;
+  const open = body.style.display !== "none";
+  body.style.display = open ? "none" : "";
+  hdr.classList.toggle("collapsed", open);
+}
+function toggleWeek(hdr) {
+  const body = hdr.nextElementSibling;
+  const open = body.style.display !== "none";
+  body.style.display = open ? "none" : "";
+  hdr.classList.toggle("collapsed", open);
+}
+
+// ── Scroll & highlight ─────────────────────────────────────────
+function scrollToDay(dateStr, cardEl) {
+  // Highlight card
+  document.querySelectorAll(".dc.highlighted").forEach(c=>c.classList.remove("highlighted"));
+  const card = cardEl || document.getElementById("wcard-"+dateStr);
+  if (card) card.classList.add("highlighted");
+
+  // Expand any collapsed week containing this date
+  document.querySelectorAll(".wb").forEach(wb=>{
+    if (wb.innerHTML.includes(`id="day-${dateStr}"`) && wb.style.display==="none") {
+      wb.style.display = "";
+      wb.previousElementSibling.classList.remove("collapsed");
+    }
+  });
+
+  // Scroll + flash
+  const anchor = document.getElementById("day-"+dateStr);
+  if (anchor) {
+    anchor.scrollIntoView({ behavior:"smooth", block:"center" });
+    anchor.classList.add("flash");
+    setTimeout(()=>anchor.classList.remove("flash"), 1600);
+  }
+}
+
+// ── Event Drawer ───────────────────────────────────────────────
+function openDrawer(ev) {
+  const prepChecked = localStorage.getItem(prepKey(ev)) === "1";
+  const attHtml = (ev.attendees||[]).length
+    ? `<div class="att-list">${ev.attendees.map(a=>`<span class="att-pill">${esc(a)}</span>`).join("")}</div>`
+    : `<span style="color:var(--faint)">None listed</span>`;
+
+  document.getElementById("drw-title").textContent = ev.subject;
+  document.getElementById("drw-body").innerHTML = `
+    <div class="drw-row">
+      <div class="drw-lbl">Date &amp; Time</div>
+      <div class="drw-val">
+        ${ev.is_all_day ? "All day — " : ""}${fullDateStr((ev.start_dt||ev.start).slice(0,10))}
+        ${!ev.is_all_day && ev.start_dt ? ` &nbsp;${fmtTime(ev.start_dt)} – ${fmtTime(ev.end_dt)}` : ""}
+      </div>
+    </div>
+    ${ev.duration_minutes>0?`
+    <div class="drw-row">
+      <div class="drw-lbl">Duration</div>
+      <div class="drw-val">${fmtMins(ev.duration_minutes)}</div>
+    </div>`:""}
+    ${ev.organizer?`
+    <div class="drw-row">
+      <div class="drw-lbl">Organizer</div>
+      <div class="drw-val">${esc(ev.organizer)}</div>
+    </div>`:""}
+    <div class="drw-row">
+      <div class="drw-lbl">Attendees (${(ev.attendees||[]).length})</div>
+      <div class="drw-val">${attHtml}</div>
+    </div>
+    ${ev.location?`
+    <div class="drw-row">
+      <div class="drw-lbl">Location</div>
+      <div class="drw-val">${esc(ev.location)}</div>
+    </div>`:""}
+    ${ev.teams_link?`
+    <div class="drw-row">
+      <div class="drw-lbl">Teams</div>
+      <div class="drw-val"><a href="${esc(ev.teams_link)}" target="_blank">Join Meeting →</a></div>
+    </div>`:""}
+    <div class="drw-row">
+      <div class="drw-lbl">Tags</div>
+      <div class="drw-val">${(ev.tags||[]).map(chipHtml).join(" ")||"None"}</div>
+    </div>
+    <div class="drw-row">
+      <div class="drw-lbl">Prep</div>
+      <div class="prep-toggle">
+        <input type="checkbox" id="prep-chk" ${prepChecked?"checked":""}
+          onchange="togglePrep(this,'${prepKey(ev).replace(/'/g,"&#39;")}')">
+        <label for="prep-chk">Prep needed for this meeting</label>
+      </div>
+    </div>`;
+
+  document.body.classList.add("drawer-open");
+}
+function closeDrawer() { document.body.classList.remove("drawer-open"); }
+function togglePrep(chk, key) {
+  localStorage.setItem(key, chk.checked ? "1" : "0");
+  renderSections(); // refresh prep dots
+}
+
+// ── Mark To-Do task complete ───────────────────────────────────
+async function markDone(chk, taskId, listId) {
+  if (!GRAPH_TOKEN) {
+    alert("Azure not configured — cannot mark tasks complete.\nSet AZURE_CLIENT_ID + AZURE_TENANT_ID in .env");
+    chk.checked = false;
+    return;
+  }
+  const row = chk.closest(".task-row");
+  row.classList.add("completing");
+  try {
+    const resp = await fetch(
+      `https://graph.microsoft.com/v1.0/me/todo/lists/${listId}/tasks/${taskId}`,
+      {
+        method: "PATCH",
+        headers: { "Authorization":`Bearer ${GRAPH_TOKEN}`, "Content-Type":"application/json" },
+        body: JSON.stringify({ status: "completed" }),
+      }
+    );
+    if (resp.ok) {
+      setTimeout(()=>row.remove(), 600);
+    } else {
+      const e = await resp.json().catch(()=>({}));
+      alert("Could not complete task: " + (e.error?.message || resp.status));
+      row.classList.remove("completing");
+      chk.checked = false;
+    }
+  } catch(err) {
+    alert("Network error: " + err.message);
+    row.classList.remove("completing");
+    chk.checked = false;
+  }
+}
+
+// ── Initialise ─────────────────────────────────────────────────
+(function init() {
+  // Enrich events
+  enriched = BRIEF_DATA.map(ev => ({ ...ev, tags: computeTags(ev) }));
+  enriched = markBtb(enriched);
+
+  // Build UI components
+  updateCounters();
+  buildTimeline();
+  buildWeekCards();
+  buildTagFilters();
+  renderTodos();
+  renderSections();
+  buildSummary();
+})();
+</script>
+{% endraw %}
 </body>
 </html>

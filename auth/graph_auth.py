@@ -10,7 +10,9 @@ import msal
 from loguru import logger
 from auth.token_cache import load_cache, save_cache
 
-SCOPES = ["Calendars.Read", "Mail.Send"]
+# Calendar + email use win32com (no token needed).
+# Graph API is used ONLY for Microsoft To-Do tasks.
+SCOPES = ["Tasks.ReadWrite"]
 
 
 def _build_app() -> tuple[msal.PublicClientApplication, msal.SerializableTokenCache]:
